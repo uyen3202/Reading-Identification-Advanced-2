@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IELTS READING: LESSON 2 ADVANCED</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; 
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .hl-yellow {
+            background-color: #fef08a; /* Vàng */
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .hl-yellow:hover { background-color: #fde047; }
+
+        .hl-cyan {
+            background-color: #bae6fd; /* Xanh nhạt cho Note tạm */
+            border-radius: 3px;
+        }
+
+        .has-note {
+            background-color: #bae6fd; 
+            border-radius: 3px;
+            position: relative;
+            cursor: help;
+            border-bottom: 2px dashed #0284c7;
+        }
+
+        .has-note:hover::after {
+            content: attr(data-note);
+            position: absolute;
+            bottom: 100%; left: 50%;
+            transform: translateX(-50%);
+            background-color: #1b5e20; /* Xanh lá đậm */
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px; font-weight: 500;
+            white-space: pre-wrap;
+            width: max-content; max-width: 250px;
+            z-index: 50; margin-bottom: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            pointer-events: none; text-align: center;
+        }
+        .has-note:hover::before {
+            content: '';
+            position: absolute;
+            bottom: 100%; left: 50%;
+            transform: translateX(-50%);
+            border-width: 6px; border-style: solid;
+            border-color: #1b5e20 transparent transparent transparent;
+            margin-bottom: -4px; z-index: 50;
+            pointer-events: none;
+        }
+
+        .hl-locate {
+            background-color: #fed7aa !important;
+            border-bottom: 2px solid #ea580c;
+            transition: background-color 0.5s;
+        }
+
+        .dot {
+            width: 38px; height: 38px; border-radius: 8px; border: 2px solid #e2e8f0;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+            background: white; color: #64748b; font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .dot:hover { border-color: #94a3b8; }
+        .dot.answered { background: #e0f2fe; border-color: #7dd3fc; color: #0284c7; }
+        .dot.correct { background: #16a34a; color: white; border-color: #16a34a; }
+        .dot.incorrect { background: #dc2626; color: white; border-color: #dc2626; }
+        
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .toast-animate { animation: slideInRight 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="text-gray-800 relative">
+
+<div id="toast-container" class="fixed top-5 right-5 z-[1000] flex flex-col gap-3"></div>
+
+<div id="teacher-banner" class="hidden bg-orange-600 text-white text-center py-2 font-bold uppercase tracking-wide text-sm shadow-md">
+    Đang xem bài làm của học sinh
+</div>
+
+<header class="bg-[#1b5e20] text-white py-8 shadow-lg text-center mb-6">
+    <h1 class="text-3xl font-bold tracking-widest uppercase">IELTS Reading: Identification Advanced 2</h1>
+</header>
+
+<div class="max-w-[1600px] mx-auto px-4 md:px-6">
+    
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+        <div class="flex items-center gap-3 w-full md:w-auto">
+            <span class="font-semibold text-gray-700 bg-gray-100 p-2 rounded-lg">🎓 Học sinh</span>
+            <input type="text" id="studentName" class="border border-gray-300 rounded-lg px-4 py-2 w-full md:w-64 focus:outline-none focus:ring-2 focus:ring-[#1b5e20] transition-all" placeholder="Nhập tên của bạn...">
+        </div>
+        <div class="text-xl font-bold text-gray-700 flex items-center gap-2 bg-gray-50 px-4 py-2 rounded-lg border border-gray-100">
+            ⏱ <span id="timer" class="text-[#1b5e20]">00:00</span>
+        </div>
+        <div id="final-score" class="text-2xl font-bold text-orange-600"></div>
+    </div>
+
+    <div id="share-section" class="hidden bg-[#f0fdf4] p-6 rounded-xl border-2 border-dashed border-green-500 text-center shadow-sm mb-8">
+        <h3 class="text-xl font-bold text-green-700 mb-2">🎉 Đã hoàn thành và lưu bài!</h3>
+        <p class="text-gray-700 mb-4">Hãy copy đường link dưới đây và gửi cho giáo viên của bạn để nộp bài:</p>
+        <div class="flex justify-center gap-2 max-w-2xl mx-auto">
+            <input type="text" id="share-link" readonly class="flex-1 px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-600 focus:outline-none font-mono text-sm">
+            <button onclick="copyShareLink()" class="bg-[#1b5e20] hover:bg-green-900 text-white font-bold py-3 px-6 rounded-lg transition-colors flex items-center gap-2">
+                📋 Copy Link
+            </button>
+        </div>
+    </div>
+
+    <div class="flex flex-col md:flex-row gap-6 pb-32">
+        <aside class="w-full md:w-72 flex-shrink-0 z-[10]">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 sticky top-6">
+                
+                <h3 class="text-[#1b5e20] font-bold text-lg mb-3 flex items-center gap-2">
+                    <span class="text-xl">🛠</span> Chế độ Công cụ
+                </h3>
+                <p class="text-xs text-gray-500 mb-4 leading-relaxed">
+                    <b>Mẹo:</b> Chọn 1 chế độ rồi bôi đen văn bản.<br>Nhấp đúp vào Highlight/Note để xóa.
+                </p>
+                <div class="flex flex-col gap-3 mb-6 border-b border-gray-100 pb-6">
+                    <button id="btn-hl" onclick="setMode('HL')" class="w-full py-2.5 px-4 rounded-lg font-bold transition-all shadow-md bg-[#1b5e20] text-white">
+                        🖌️ Highlight (Vàng)
+                    </button>
+                    <button id="btn-note" onclick="setMode('NOTE')" class="w-full py-2.5 px-4 rounded-lg font-bold transition-all border-2 border-gray-200 text-gray-600 bg-white hover:bg-gray-50">
+                        📝 Add Note (Xanh)
+                    </button>
+                    <button id="btn-dict" onclick="setMode('DICT')" class="w-full py-2.5 px-4 rounded-lg font-bold transition-all border-2 border-gray-200 text-gray-600 bg-white hover:bg-gray-50">
+                        🔍 Tra từ (Dịch)
+                    </button>
+                </div>
+
+                <h3 class="text-[#1b5e20] font-bold text-lg mb-3 flex items-center gap-2">
+                    <span class="text-xl">📖</span> Kết quả tra từ
+                </h3>
+                
+                <select id="voice-accent" class="w-full p-2 border border-gray-300 rounded-lg mb-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1b5e20] bg-gray-50 text-gray-700 font-medium">
+                    <option value="en-US">Giọng Mỹ (US)</option>
+                    <option value="en-GB">Giọng Anh (UK)</option>
+                </select>
+                
+                <div id="vocab-display" class="border-2 border-dashed border-[#1b5e20] min-h-[90px] p-4 rounded-xl text-sm bg-green-50 mb-3 text-gray-600 flex items-center justify-center text-center transition-all">
+                    <i>Kết quả dịch sẽ hiện ở đây...</i>
+                </div>
+                
+                <button onclick="copyVocab()" class="w-full py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-bold transition-colors mb-3 flex items-center justify-center gap-2">
+                    📋 Copy Danh sách từ
+                </button>
+                
+                <div id="vocab-list" class="text-sm text-gray-600 max-h-48 overflow-y-auto space-y-3 custom-scrollbar pr-2"></div>
+            </div>
+        </aside>
+
+        <main class="flex-1 space-y-8">
+            <h2 class="text-3xl font-bold text-[#1b5e20] mb-6 px-2 flex items-center gap-3">
+                <span class="text-orange-500">❖</span> Bài đọc 1: Tea and the Industrial Revolution
+            </h2>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col lg:flex-row">
+                <div class="lg:w-3/5 p-8 border-b lg:border-b-0 lg:border-r border-gray-100 bg-white">
+                    <h4 class="text-xl font-bold text-[#1b5e20] mb-4 flex items-center gap-2"><span class="bg-green-100 text-[#1b5e20] px-2 py-1 rounded text-sm">P.1</span> Tea and the Industrial Revolution (1)</h4>
+                    <p class="text-gray-700 leading-loose text-justify text-[1.05rem]">
+                        Macfarlane compares the puzzle to a combination lock. ‘There are about 20 different factors and all of them need to be present before the revolution can happen,’ he says. For industry to take off, there needs to be the technology and power to drive factories, large urban populations to provide cheap labour, easy transport to move goods around, an affluent middle-class willing to buy mass-produced objects, a market-driven economy and a political system that allows this to happen. While this was the case for England, <span id="loc-1">other nations, such as Japan, the Netherlands and France also met some of these criteria but were not industrialising. All these factors must have been necessary. But not sufficient to cause the revolution, says Macfarlane. ‘After all, Holland had everything except coal while China also had many of these factors.</span> Most historians are convinced there are one or two missing factors that you need to open the lock.’
+                    </p>
+                </div>
+                <div class="lg:w-2/5 p-6 bg-slate-50/50 flex flex-col justify-center gap-6">
+                    <div class="q-item bg-white border border-gray-200 rounded-xl p-6 shadow-sm" id="q1" data-ans="NOT GIVEN" data-expl="Phân tích: Mặc dù Trung Quốc được nhắc đến trong đoạn B và có nói đến rất nhiều điều kiện cần cho cách mạng công nghiệp nhưng không nói về việc hệ thống giao thông Trung Quốc có phù hợp hay không (chỉ nói là Trung Quốc đáp ứng nhiều yếu tố).">
+                        <p class="font-bold text-gray-800 mb-4 text-lg"><span class="text-[#1b5e20]">Q1:</span> China’s transport system was not suitable for industry in the 18th century.</p>
+                        <div class="space-y-3">
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-green-50 transition-colors font-medium text-gray-700"><input type="radio" name="q1" value="TRUE" class="w-4 h-4 text-[#1b5e20]"> TRUE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-green-50 transition-colors font-medium text-gray-700"><input type="radio" name="q1" value="FALSE" class="w-4 h-4 text-[#1b5e20]"> FALSE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-green-50 transition-colors font-medium text-gray-700"><input type="radio" name="q1" value="NOT GIVEN" class="w-4 h-4 text-[#1b5e20]"> NOT GIVEN</label>
+                        </div>
+                        <div class="feedback-msg hidden mt-4 p-3 rounded-lg text-sm font-bold border" id="fb-1"></div>
+                        <div class="post-controls hidden mt-5 space-x-2">
+                            <button class="px-4 py-2 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200 transition-colors" onclick="locate(1)">📍 Tìm dẫn chứng</button>
+                            <button class="px-4 py-2 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200 transition-colors" onclick="explain(1)">💡 Giải thích</button>
+                            <div id="exp-1" class="hidden bg-green-50 p-4 mt-4 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col lg:flex-row">
+                <div class="lg:w-3/5 p-8 border-b lg:border-b-0 lg:border-r border-gray-100 bg-white">
+                    <h4 class="text-xl font-bold text-[#1b5e20] mb-4 flex items-center gap-2"><span class="bg-green-100 text-[#1b5e20] px-2 py-1 rounded text-sm">P.2</span> Tea and the Industrial Revolution (2)</h4>
+                    <p class="text-gray-700 leading-loose text-justify text-[1.05rem]">
+                        The missing factors, he proposes, are to be found in almost even kitchen cupboard. Tea and beer, two of the nation’s favourite drinks, fuelled the revolution. <span id="loc-2">The antiseptic properties of tannin, the active ingredient in tea, and of hops in beer – plus the fact that both are made with boiled water – allowed urban communities to flourish at close quarters without succumbing to water-borne diseases such as dysentery.</span> The theory sounds eccentric but once he starts to explain the detective work that went into his deduction, the scepticism gives way to wary admiration. Macfarlane's case has been <span id="loc-3">strengthened by support from notable quarters – Roy Porter, the distinguished medical historian, recently wrote a favourable appraisal of his research.</span>
+                    </p>
+                </div>
+                <div class="lg:w-2/5 p-6 bg-slate-50/50 flex flex-col justify-center gap-6">
+                    <div class="q-item bg-white border border-gray-200 rounded-xl p-6 shadow-sm" id="q2" data-ans="TRUE" data-expl="Trong bài, tác giả viết rằng nhờ có chất sát trùng có trong trà và bia giúp cho các cộng đồng dân cư đô thị sống khỏe mạnh mà không bị nhiễm dịch bệnh từ nguồn nước như bệnh kiết lỵ.">
+                        <p class="font-bold text-gray-800 mb-4 text-lg"><span class="text-[#1b5e20]">Q2:</span> Tea and beer both helped to prevent dysentery in Britain.</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q2" value="TRUE"> TRUE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q2" value="FALSE"> FALSE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q2" value="NOT GIVEN"> NOT GIVEN</label>
+                        </div>
+                        <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-2"></div>
+                        <div class="post-controls hidden mt-4 space-x-2">
+                            <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(2)">📍 Locate</button>
+                            <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(2)">💡 Explain</button>
+                            <div id="exp-2" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="q-item bg-white border border-gray-200 rounded-xl p-6 shadow-sm" id="q3" data-ans="FALSE" data-expl="Phân tích: Trong bài viết nhận định của Macfarlane đã được ủng hộ và củng cố ('strengthened') bởi Roy Porter. Trái ngược hoàn toàn với câu hỏi (disagrees).">
+                        <p class="font-bold text-gray-800 mb-4 text-lg"><span class="text-[#1b5e20]">Q3:</span> Roy Porter disagrees with Professor Macfarlane’s findings.</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q3" value="TRUE"> TRUE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q3" value="FALSE"> FALSE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q3" value="NOT GIVEN"> NOT GIVEN</label>
+                        </div>
+                        <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-3"></div>
+                        <div class="post-controls hidden mt-4 space-x-2">
+                            <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(3)">📍 Locate</button>
+                            <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(3)">💡 Explain</button>
+                            <div id="exp-3" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col lg:flex-row">
+                <div class="lg:w-3/5 p-8 border-b lg:border-b-0 lg:border-r border-gray-100 bg-white">
+                    <h4 class="text-xl font-bold text-[#1b5e20] mb-4 flex items-center gap-2"><span class="bg-green-100 text-[#1b5e20] px-2 py-1 rounded text-sm">P.3</span> Tea and the Industrial Revolution (3)</h4>
+                    <p class="text-gray-700 leading-loose text-justify text-[1.05rem]">
+                        Macfarlane had wondered for a long time how the Industrial Revolution came about. Historians had alighted on one interesting factor around the mid-18th century that required explanation. <span id="loc-4">Between about 1650 and 1740, the population in Britain was static. But then there was a burst in population growth.</span> Macfarlane says: ‘The infant mortality rate halved in the space of 20 years, and this happened in both rural areas and cities, and across all classes. People suggested four possible causes. Was there a sudden change in the viruses and bacteria around? Unlikely. Was there a revolution in medical science? But this was a century before Lister’s revolution*. Was there a change in environmental conditions? There were improvements in agriculture that wiped out malaria, but these were small gains. Sanitation did not become widespread until the 19th century. The only option left is food. But the height and weight statistics show a decline. So the food must have got worse. Efforts to explain this sudden reduction in child deaths appeared to draw a blank.’
+                    </p>
+                </div>
+                <div class="lg:w-2/5 p-6 bg-slate-50/50 flex flex-col justify-center gap-6">
+                    <div class="q-item bg-white border border-gray-200 rounded-xl p-6 shadow-sm" id="q4" data-ans="FALSE" data-expl="Bài đọc chỉ rõ 'Giữa khoảng năm 1650 và 1740, dân số ở Anh giữ nguyên. Nhưng sau đó có một sự bùng nổ trong tăng trưởng dân số'. Điều này trái ngược với câu hỏi.">
+                        <p class="font-bold text-gray-800 mb-4 text-lg"><span class="text-[#1b5e20]">Q4:</span> After 1740, there was a reduction in population in Britain.</p>
+                        <div class="space-y-3">
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q4" value="TRUE"> TRUE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q4" value="FALSE"> FALSE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q4" value="NOT GIVEN"> NOT GIVEN</label>
+                        </div>
+                        <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-4"></div>
+                        <div class="post-controls hidden mt-4 space-x-2">
+                            <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(4)">📍 Locate</button>
+                            <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(4)">💡 Explain</button>
+                            <div id="exp-4" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col lg:flex-row">
+                <div class="lg:w-3/5 p-8 border-b lg:border-b-0 lg:border-r border-gray-100 bg-white">
+                    <h4 class="text-xl font-bold text-[#1b5e20] mb-4 flex items-center gap-2"><span class="bg-green-100 text-[#1b5e20] px-2 py-1 rounded text-sm">P.4</span> Tea and the Industrial Revolution (4)</h4>
+                    <p class="text-gray-700 leading-loose text-justify text-[1.05rem]">
+                        This population burst seemed to happen at just the right time to provide labour for the Industrial Revolution. ‘When you start moving towards an industrial revolution, it is economically efficient to have people living close together,’ says Macfarlane. ‘But then you get disease, particularly from human waste.’ Some digging around in historical records revealed that there was a change in the incidence of water-borne disease at that time, especially dysentery. <span id="loc-5">Macfarlane deduced that whatever the British were drinking must have been important in regulating disease. He says, ‘We drank beer. For a long time, the English were protected by the strong antibacterial agent in hops, which were added to help preserve the beer.</span> <span id="loc-6">But in the late 17th century a tax was introduced on malt, the basic ingredient of beer. The poor turned to water and gin and in the 1720s the mortality rate began to rise again.</span> Then it suddenly dropped again. What caused this?’
+                    </p>
+                </div>
+                <div class="lg:w-2/5 p-6 bg-slate-50/50 flex flex-col justify-center gap-6">
+                    <div class="q-item bg-white border border-gray-200 rounded-xl p-6 shadow-sm" id="q5" data-ans="NOT GIVEN" data-expl="Bài đọc không hề nhắc đến thông tin 'Người dân ở Anh đã từng tự nấu bia ở nhà'.">
+                        <p class="font-bold text-gray-800 mb-4 text-lg"><span class="text-[#1b5e20]">Q5:</span> People in Britain used to make beer at home.</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q5" value="TRUE"> TRUE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q5" value="FALSE"> FALSE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q5" value="NOT GIVEN"> NOT GIVEN</label>
+                        </div>
+                        <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-5"></div>
+                        <div class="post-controls hidden mt-4 space-x-2">
+                            <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(5)">📍 Locate</button>
+                            <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(5)">💡 Explain</button>
+                            <div id="exp-5" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                        </div>
+                    </div>
+
+                    <div class="q-item bg-white border border-gray-200 rounded-xl p-6 shadow-sm" id="q6" data-ans="TRUE" data-expl="Bài đọc chỉ rõ 'Nhưng vào cuối thế kỷ 17, một loại thuế được đánh vào mạch nha... Người nghèo chuyển sang uống nước và vào những năm 1720 tỷ lệ tử vong bắt đầu tăng trở lại'. Đồng nghĩa thuế mạch nha gián tiếp gây tăng tỷ lệ tử vong.">
+                        <p class="font-bold text-gray-800 mb-4 text-lg"><span class="text-[#1b5e20]">Q6:</span> The tax on malt indirectly caused a rise in the death rate.</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q6" value="TRUE"> TRUE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q6" value="FALSE"> FALSE</label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q6" value="NOT GIVEN"> NOT GIVEN</label>
+                        </div>
+                        <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-6"></div>
+                        <div class="post-controls hidden mt-4 space-x-2">
+                            <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(6)">📍 Locate</button>
+                            <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(6)">💡 Explain</button>
+                            <div id="exp-6" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-8">
+                <h2 class="text-3xl font-bold text-[#1b5e20] mb-6 px-2 flex items-center gap-3">
+                    <span class="text-orange-500">❖</span> Bài đọc 2: The Context, Meaning and Scope of Tourism
+                </h2>
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col lg:flex-row h-[850px]">
+                    <div class="lg:w-3/5 p-8 border-b lg:border-b-0 lg:border-r border-gray-100 overflow-y-auto custom-scrollbar">
+                        <p class="text-gray-700 leading-loose text-justify text-[1.05rem] mb-6">
+                            Tourism today has grown significantly in both economic and social importance. In most industrialised countries over the past few years the fastest growth has been seen in the area of services. One of the largest segments of the service industry, although largely unrecognised as an entity in some of these countries, is travel and tourism. <span id="loc-7">According to the World Travel and Tourism Council (1992), Travel and tourism is the largest industry in the world on virtually any economic measure including value-added capital investment, employment and tax contributions.</span> In 1992 ‘the industry’s gross output was estimated to be $3.5 trillion, over 12 per cent of all consumer spending. <span id="loc-8">The travel and tourism industry is the world’s largest employer the almost 130 million jobs, or almost 7 per cent of all employees. This industry is the world’s leading industrial contributor, producing over 6 per cent of the world’s national product</span> and accounting for capital investment in excess of $422 billion m direct indirect and personal taxes each year. <span id="loc-9">Thus, tourism has a profound impact both on the world economy and, because of the educative effect of travel and the effects on employment, on society itself.</span>
+                        </p>
+                        <p class="text-gray-700 leading-loose text-justify text-[1.05rem] mb-6">
+                            <span id="loc-10">However, the major problems of the travel and tourism industry that have hidden, or obscured, its economic impact are the diversity and fragmentation of the industry itself.</span> The travel industry includes: hotels, motels and other types of accommodation; restaurants and other food services; transportation services and facilities; amusements, attractions and other leisure facilities; gift shops and a large number of other enterprises. <span id="loc-11">Since many of these businesses also serve local residents, the impact of spending by visitors can easily be overlooked or underestimated.</span> In addition, Meis (1992) points out that the tourism industry involves concepts that have remained amorphous to both analysts and decision makers. Moreover, in all nations this problem has made it difficult for the industry to develop any type of reliable or credible tourism information base in order to estimate the contribution it makes to regional, national and global economies. However, the nature of this very diversity makes travel and tourism ideal vehicles for economic development in a wide variety of countries, regions or communities.
+                        </p>
+                        <p class="text-gray-700 leading-loose text-justify text-[1.05rem] mb-6">
+                            Once the exclusive province of the wealthy, travel and tourism have become an institutionalised way of life for most of the population. In fact, McIntosh and Goeldner (1990) suggest that tourism has become the largest commodity in international trade for many nations and, for a significant number of other countries, it ranks second or third. For example, tourism is the major source of income in Bermuda, Greece, Italy, Spain, Switzerland and most Caribbean countries. In addition, Hawkins and Ritchie, quoting from data published by the American Express Company, suggest that the travel and tourism industry is the number one ranked employer in the Bahamas, Brazil, Canada, France, (the former) West Germany, Hong Kong, Italy, Jamaica, Japan, Singapore, the United Kingdom and the United States. <span id="loc-12">However, because of problems of definition, which directly affect statistical measurement, it is not possible with any degree of certainty to provide precise, valid or reliable data about the extent of world-wide tourism participation or its economic impact.</span> In many cases, similar difficulties arise when attempts are made to measure domestic tourism.
+                        </p>
+                    </div>
+
+                    <div class="lg:w-2/5 p-6 bg-slate-50/50 overflow-y-auto custom-scrollbar space-y-6">
+                        <!-- Questions 7 to 12 -->
+                        <div class="q-item bg-white border border-gray-200 rounded-xl p-5 shadow-sm" id="q7" data-ans="TRUE" data-expl="Bài đọc chỉ rõ: 'Du lịch và vận chuyển là ngành công nghiệp lớn nhất thế giới xét về hầu hết mọi thước đo kinh tế...'.">
+                            <p class="font-bold text-gray-800 mb-3"><span class="text-[#1b5e20]">Q7:</span> The largest employment figures in the world are found in the travel and tourism industry.</p>
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q7" value="TRUE"> TRUE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q7" value="FALSE"> FALSE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q7" value="NOT GIVEN"> NOT GIVEN</label>
+                            </div>
+                            <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-7"></div>
+                            <div class="post-controls hidden mt-4 space-x-2">
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(7)">📍 Locate</button>
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(7)">💡 Explain</button>
+                                <div id="exp-7" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                            </div>
+                        </div>
+
+                        <div class="q-item bg-white border border-gray-200 rounded-xl p-5 shadow-sm" id="q8" data-ans="NOT GIVEN" data-expl="Bài đọc không hề nhắc đến thông tin 'Du lịch đóng góp hơn sáu phần trăm vào tổng sản phẩm quốc nội của Úc'.">
+                            <p class="font-bold text-gray-800 mb-3"><span class="text-[#1b5e20]">Q8:</span> Tourism contributes over six per cent of the Australian gross national product.</p>
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q8" value="TRUE"> TRUE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q8" value="FALSE"> FALSE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q8" value="NOT GIVEN"> NOT GIVEN</label>
+                            </div>
+                            <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-8"></div>
+                            <div class="post-controls hidden mt-4 space-x-2">
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(8)">📍 Locate</button>
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(8)">💡 Explain</button>
+                                <div id="exp-8" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                            </div>
+                        </div>
+
+                        <div class="q-item bg-white border border-gray-200 rounded-xl p-5 shadow-sm" id="q9" data-ans="NOT GIVEN" data-expl="Bài đọc không hề nhắc đến thông tin 'Du lịch có tác động xã hội vì nó thúc đẩy các hoạt động giải trí'.">
+                            <p class="font-bold text-gray-800 mb-3"><span class="text-[#1b5e20]">Q9:</span> Tourism has a social impact because it promotes recreation.</p>
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q9" value="TRUE"> TRUE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q9" value="FALSE"> FALSE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q9" value="NOT GIVEN"> NOT GIVEN</label>
+                            </div>
+                            <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-9"></div>
+                            <div class="post-controls hidden mt-4 space-x-2">
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(9)">📍 Locate</button>
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(9)">💡 Explain</button>
+                                <div id="exp-9" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                            </div>
+                        </div>
+
+                        <div class="q-item bg-white border border-gray-200 rounded-xl p-5 shadow-sm" id="q10" data-ans="TRUE" data-expl="Bài đọc chỉ rõ: 'vấn đề chính của ngành du lịch và vận chuyển đã che giấu hoặc làm lu mờ tác động kinh tế... chính là tính đa dạng và phân khúc...'.">
+                            <p class="font-bold text-gray-800 mb-3"><span class="text-[#1b5e20]">Q10:</span> Two main features of the travel and tourism industry make its economic significance difficult to ascertain.</p>
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q10" value="TRUE"> TRUE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q10" value="FALSE"> FALSE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q10" value="NOT GIVEN"> NOT GIVEN</label>
+                            </div>
+                            <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-10"></div>
+                            <div class="post-controls hidden mt-4 space-x-2">
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(10)">📍 Locate</button>
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(10)">💡 Explain</button>
+                                <div id="exp-10" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                            </div>
+                        </div>
+
+                        <div class="q-item bg-white border border-gray-200 rounded-xl p-5 shadow-sm" id="q11" data-ans="NOT GIVEN" data-expl="Bài đọc chỉ rõ rằng: 'Vì nhiều doanh nghiệp này cũng phục vụ cư dân địa phương...'. Tuy nhiên, bài đọc không nhắc đến việc chi tiêu khách du lịch luôn lớn hơn cư dân.">
+                            <p class="font-bold text-gray-800 mb-3"><span class="text-[#1b5e20]">Q11:</span> Visitor spending is always greater than the spending of residents in tourist areas.</p>
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q11" value="TRUE"> TRUE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q11" value="FALSE"> FALSE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q11" value="NOT GIVEN"> NOT GIVEN</label>
+                            </div>
+                            <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-11"></div>
+                            <div class="post-controls hidden mt-4 space-x-2">
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(11)">📍 Locate</button>
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(11)">💡 Explain</button>
+                                <div id="exp-11" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                            </div>
+                        </div>
+
+                        <div class="q-item bg-white border border-gray-200 rounded-xl p-5 shadow-sm" id="q12" data-ans="FALSE" data-expl="Bài đọc chỉ rõ: 'do các vấn đề về định nghĩa... không thể cung cấp dữ liệu chính xác...'. Trái ngược với việc chứng minh là 'dễ dàng'.">
+                            <p class="font-bold text-gray-800 mb-3"><span class="text-[#1b5e20]">Q12:</span> It is easy to show statistically how tourism affects individual economies.</p>
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q12" value="TRUE"> TRUE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q12" value="FALSE"> FALSE</label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-green-50 font-medium text-gray-700"><input type="radio" name="q12" value="NOT GIVEN"> NOT GIVEN</label>
+                            </div>
+                            <div class="feedback-msg hidden mt-3 p-3 rounded-lg text-sm font-bold border" id="fb-12"></div>
+                            <div class="post-controls hidden mt-4 space-x-2">
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="locate(12)">📍 Locate</button>
+                                <button class="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-200" onclick="explain(12)">💡 Explain</button>
+                                <div id="exp-12" class="hidden bg-green-50 p-4 mt-3 rounded-lg border-l-4 border-[#1b5e20] text-sm text-gray-800 font-medium shadow-inner"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<div id="note-input-container" class="absolute hidden bg-white shadow-[0_8px_30px_rgb(0,0,0,0.15)] rounded-lg p-2 border border-gray-200 z-[999] flex gap-2 items-center">
+    <input type="text" id="note-input" class="border border-gray-300 rounded-md px-3 py-1.5 text-sm outline-none focus:border-[#1b5e20] focus:ring-1 focus:ring-[#1b5e20] w-56 font-medium text-gray-700" placeholder="Nhập ghi chú...">
+    <button onclick="saveNote()" class="bg-[#1b5e20] text-white px-3 py-1.5 rounded-md text-sm hover:bg-green-900 transition-colors font-bold shadow-sm">Lưu</button>
+    <button onclick="cancelNote()" class="text-gray-400 hover:text-red-500 px-2 py-1 transition-colors font-bold">✕</button>
+</div>
+
+<div id="delete-btn-container" class="absolute hidden z-[999]">
+    <button onclick="deleteHighlight()" class="bg-red-500 text-white shadow-lg px-3 py-1.5 rounded-lg text-sm hover:bg-red-600 transition-colors font-bold flex items-center gap-1 border border-red-700">
+        🗑️ Xóa 
+    </button>
+</div>
+
+<div class="fixed bottom-0 left-0 right-0 bg-white p-4 flex justify-between md:justify-center items-center md:gap-8 shadow-[0_-4px_15px_rgba(0,0,0,0.08)] z-[100] border-t border-gray-100">
+    <div id="nav-dots" class="flex gap-2 overflow-x-auto custom-scrollbar pb-1 max-w-[60vw]"></div>
+    <button class="bg-orange-600 hover:bg-orange-700 text-white border-none py-3 px-8 rounded-xl cursor-pointer font-bold text-lg shadow-lg transition-transform hover:-translate-y-1" id="submit-btn" onclick="grade()">NỘP BÀI</button>
+</div>
+
+<script>
+    // !!! QUAN TRỌNG: Thay link Apps Script thực tế của bạn vào đây !!!
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyngbXIGfFnlZzc-s3S5W9eN9P77a1-t68J1IAk5--p0VffqohWYcZSffu-rtkt6zl0/exec"; 
+    const SITE_ID = "Reading_Identification_2";
+
+    // --- Toast System ---
+    function showToast(msg, type = "success") {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const bgColor = type === 'success' ? 'bg-green-100 border-green-400 text-green-700' : 
+                        type === 'error' ? 'bg-red-100 border-red-400 text-red-700' : 
+                        'bg-yellow-100 border-yellow-400 text-yellow-800';
+        toast.className = `toast-animate border-l-4 p-4 rounded shadow-md font-medium text-sm flex items-center gap-2 ${bgColor}`;
+        toast.innerHTML = `<span>${msg}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    // --- Timer ---
+    let time = 0;
+    let timerInt = setInterval(() => {
+        time++;
+        let m = Math.floor(time/60).toString().padStart(2,'0');
+        let s = (time%60).toString().padStart(2,'0');
+        document.getElementById('timer').innerText = m + ":" + s;
+    }, 1000);
+
+    // --- Modes ---
+    let currentMode = 'HL'; // 'HL', 'NOTE', 'DICT'
+    let deleteTargetGroupId = null;
+
+    function setMode(mode) {
+        currentMode = mode;
+        const btnClasses = {
+            active: "w-full py-2.5 px-4 rounded-lg font-bold transition-all shadow-md bg-[#1b5e20] text-white",
+            inactive: "w-full py-2.5 px-4 rounded-lg font-bold transition-all border-2 border-gray-200 text-gray-600 bg-white hover:bg-gray-50"
+        };
+        document.getElementById('btn-hl').className = mode === 'HL' ? btnClasses.active : btnClasses.inactive;
+        document.getElementById('btn-note').className = mode === 'NOTE' ? btnClasses.active : btnClasses.inactive;
+        document.getElementById('btn-dict').className = mode === 'DICT' ? btnClasses.active : btnClasses.inactive;
+    }
+
+    // --- Dictionary Logic ---
+    async function lookup(word) {
+        const display = document.getElementById('vocab-display');
+        display.innerHTML = `<span class="text-gray-500">Đang tra: <b class="text-[#1b5e20]">${word}</b>...</span>`;
+        try {
+            const transRes = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(word)}`);
+            const transData = await transRes.json();
+            const trans = transData[0][0][0];
+
+            let audioHtml = `<button onclick="speakWord('${word}')" class="text-xl hover:scale-110 transition-transform outline-none" title="Nghe phát âm">🔊</button>`;
+            
+            try {
+                const dictRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+                if (dictRes.ok) {
+                    const dictData = await dictRes.json();
+                    let audioUrl = "";
+                    const targetCode = document.getElementById('voice-accent').value === 'en-US' ? '-us' : '-uk';
+                    for (let p of dictData[0].phonetics) {
+                        if (p.audio) { audioUrl = p.audio; if (p.audio.includes(targetCode)) break; }
+                    }
+                    if (audioUrl) audioHtml = `<button onclick="new Audio('${audioUrl}').play()" class="text-xl hover:scale-110 transition-transform outline-none" title="Phát âm chuẩn">🔊</button>`;
+                }
+            } catch(e) {}
+
+            display.innerHTML = `
+                <div class="flex flex-col items-center gap-1 w-full">
+                    <div class="flex items-center gap-2 justify-center">
+                        <b class="text-[1.15rem] text-[#1b5e20]">${word}</b> 
+                        ${audioHtml}
+                    </div>
+                    <div class="text-orange-600 font-bold text-base mt-1 bg-orange-50 px-3 py-1 rounded w-full border border-orange-100">${trans}</div>
+                </div>
+            `;
+            document.getElementById('vocab-list').innerHTML = `
+                <div class="flex items-start justify-between pb-2 border-b border-gray-100 hover:bg-gray-50 p-1 rounded">
+                    <div><span class="text-gray-400">•</span> <b class="text-gray-800">${word}</b>: <span class="text-orange-600 font-medium">${trans}</span></div>
+                    ${audioHtml}
+                </div>` + document.getElementById('vocab-list').innerHTML;
+        } catch(e) { 
+            display.innerHTML = "<span class='text-red-500 font-medium'>Lỗi kết nối tra từ.</span>"; 
+        }
+    }
+
+    function speakWord(word) {
+        const utterance = new SpeechSynthesisUtterance(word);
+        utterance.lang = document.getElementById('voice-accent').value;
+        window.speechSynthesis.speak(utterance);
+    }
+    
+    function copyVocab() {
+        const list = document.getElementById('vocab-list').innerText;
+        if(!list.trim()) return showToast("Danh sách trống!", "warning");
+        navigator.clipboard.writeText(list).then(() => showToast("Đã copy danh sách từ vựng!"));
+    }
+
+    // --- Highlight / Override / Delete Logic ---
+    let lastSelectedText = "";
+    document.addEventListener('selectionchange', () => {
+        let sel = window.getSelection();
+        if(!sel.isCollapsed) lastSelectedText = sel.toString().trim();
+    });
+
+    document.addEventListener('mouseup', function(e) {
+        if (e.target.closest('#note-input-container') || e.target.closest('#delete-btn-container') || e.target.closest('.q-item')) return;
+        if (e.detail >= 2) return; 
+
+        let sel = window.getSelection();
+        if (sel.isCollapsed) return;
+        
+        let text = sel.toString().trim();
+        if (!text) return;
+
+        if (currentMode === 'DICT') {
+            lookup(text.replace(/[^a-zA-Z-]/g, ''));
+            sel.removeAllRanges();
+            return;
+        }
+
+        try {
+            let range = sel.getRangeAt(0);
+            let extracted = range.extractContents();
+            let span = document.createElement('span');
+            let groupId = 'hl-' + Date.now();
+            
+            if (currentMode === 'HL') {
+                span.className = `hl-yellow hl-group-${groupId}`;
+                span.setAttribute('data-groupId', groupId);
+                span.appendChild(extracted);
+                range.insertNode(span);
+                sel.removeAllRanges();
+            } else if (currentMode === 'NOTE') {
+                span.className = `hl-cyan temp-note hl-group-${groupId}`;
+                span.setAttribute('data-groupId', groupId);
+                span.appendChild(extracted);
+                range.insertNode(span);
+                
+                let rect = span.getBoundingClientRect();
+                let inputContainer = document.getElementById('note-input-container');
+                inputContainer.style.top = (window.scrollY + rect.bottom + 8) + 'px';
+                inputContainer.style.left = (window.scrollX + rect.left) + 'px';
+                inputContainer.style.display = 'flex';
+                
+                document.getElementById('note-input').value = '';
+                setTimeout(() => document.getElementById('note-input').focus(), 10);
+                sel.removeAllRanges();
+            }
+        } catch(err) {
+            console.warn("DOM Splitting Error:", err);
+            showToast("Đoạn bôi đen quá phức tạp. Hãy thử bôi từng phần ngắn hơn.", "warning");
+            sel.removeAllRanges();
+        }
+    });
+
+    function saveNote() {
+        let text = document.getElementById('note-input').value.trim();
+        document.querySelectorAll('.temp-note').forEach(span => {
+            if (text) {
+                span.setAttribute('data-note', text);
+                span.classList.remove('temp-note', 'hl-cyan');
+                span.classList.add('has-note');
+            } else {
+                let parent = span.parentNode;
+                while(span.firstChild) parent.insertBefore(span.firstChild, span);
+                parent.removeChild(span);
+                document.body.normalize();
+            }
+        });
+        document.getElementById('note-input-container').style.display = 'none';
+    }
+
+    function cancelNote() {
+        document.querySelectorAll('.temp-note').forEach(span => {
+            let parent = span.parentNode;
+            while(span.firstChild) parent.insertBefore(span.firstChild, span);
+            parent.removeChild(span);
+        });
+        document.body.normalize();
+        document.getElementById('note-input-container').style.display = 'none';
+    }
+    document.getElementById('note-input').addEventListener('keypress', e => { if(e.key === 'Enter') saveNote(); });
+
+    document.addEventListener('dblclick', function(e) {
+        if (e.target.closest('#note-input-container') || e.target.closest('#delete-btn-container')) return;
+
+        let hlNode = e.target.closest('.hl-yellow, .has-note');
+        if (hlNode) {
+            e.preventDefault();
+            window.getSelection().removeAllRanges();
+            deleteTargetGroupId = hlNode.getAttribute('data-groupId');
+            let rect = hlNode.getBoundingClientRect();
+            let delBtn = document.getElementById('delete-btn-container');
+            delBtn.style.top = (window.scrollY + rect.top - 40) + 'px';
+            delBtn.style.left = (window.scrollX + rect.left) + 'px';
+            delBtn.style.display = 'flex';
+            setTimeout(() => { delBtn.style.display = 'none'; }, 3500); 
+            return;
+        }
+
+        let word = lastSelectedText || window.getSelection().toString();
+        word = word.replace(/[^a-zA-Z-]/g, '').trim();
+        if (word && word.length > 1) {
+            lookup(word);
+            window.getSelection().removeAllRanges();
+        }
+    });
+
+    document.addEventListener('mousedown', function(e) {
+        if (!e.target.closest('#delete-btn-container') && !e.target.closest('.hl-yellow') && !e.target.closest('.has-note')) {
+            document.getElementById('delete-btn-container').style.display = 'none';
+        }
+    });
+
+    function deleteHighlight() {
+        if (deleteTargetGroupId) {
+            document.querySelectorAll(`.hl-group-${deleteTargetGroupId}`).forEach(span => {
+                let parent = span.parentNode;
+                while(span.firstChild) parent.insertBefore(span.firstChild, span);
+                parent.removeChild(span);
+            });
+            document.body.normalize(); 
+        }
+        document.getElementById('delete-btn-container').style.display = 'none';
+        deleteTargetGroupId = null;
+    }
+
+    // --- Interaction & App Logic ---
+    const dotsContainer = document.getElementById('nav-dots');
+    for(let i=1; i<=12; i++) {
+        let d = document.createElement('div');
+        d.className = 'dot shadow-sm'; d.innerText = i; d.id = 'dot-'+i;
+        d.onclick = () => {
+            let el = document.getElementById('q'+i);
+            if(el) el.scrollIntoView({behavior:'smooth', block:'center'});
+        };
+        dotsContainer.appendChild(d);
+    }
+
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            let qId = this.closest('.q-item').id;
+            let dotIndex = parseInt(qId.replace('q',''));
+            document.getElementById('dot-' + dotIndex).classList.add('answered');
+        });
+    });
+
+    function copyShareLink() {
+        const input = document.getElementById('share-link');
+        input.select(); document.execCommand('copy');
+        showToast("✅ Đã copy link nộp bài!");
+    }
+
+    function setBtnLoading(isLoading) {
+        const btn = document.getElementById('submit-btn');
+        if(isLoading) {
+            btn.innerHTML = "Đang lưu..."; btn.disabled = true; btn.classList.add('opacity-70');
+        } else {
+            btn.innerHTML = "NỘP BÀI"; btn.disabled = false; btn.classList.remove('opacity-70');
+        }
+    }
+
+    async function grade(isTeacherMode = false) {
+        const name = document.getElementById('studentName').value.trim();
+        if (!name && !isTeacherMode) {
+            showToast("Vui lòng điền Họ và Tên!", "warning");
+            document.getElementById('studentName').focus(); return;
+        }
+        
+        clearInterval(timerInt);
+        let score = 0; let studentAnswers = [];
+        const timeStr = document.getElementById('timer').innerText; 
+        
+        for(let i=1; i<=12; i++) {
+            studentAnswers.push(processQ('q'+i, 'fb-'+i, 'dot-'+i));
+        }
+
+        function processQ(qId, fbId, dotId) {
+            const q = document.getElementById(qId);
+            if(!q) return "";
+            const ans = q.getAttribute('data-ans');
+            const selected = q.querySelector('input:checked');
+            const userVal = selected ? selected.value : "";
+            const fbBox = document.getElementById(fbId);
+            
+            q.querySelector('.post-controls').style.display = 'block';
+            fbBox.style.display = 'block';
+            q.querySelectorAll('input[type="radio"]').forEach(r => r.disabled = true);
+
+            if (userVal === ans) {
+                score++;
+                fbBox.className = "feedback-msg block mt-4 p-3 rounded-lg text-sm font-bold border border-green-200 bg-green-50 text-green-700";
+                fbBox.innerHTML = "✔ Chính xác!";
+                document.getElementById(dotId).classList.add('correct');
+            } else {
+                fbBox.className = "feedback-msg block mt-4 p-3 rounded-lg text-sm font-bold border border-red-200 bg-red-50 text-red-700";
+                fbBox.innerHTML = `✘ Sai (Đáp án: ${ans} | Đã chọn: ${userVal || "Trống"})`;
+                document.getElementById(dotId).classList.add('incorrect');
+            }
+            return userVal;
+        }
+        
+        document.getElementById('final-score').innerText = `KẾT QUẢ: ${score}/12`;
+        document.getElementById('studentName').disabled = true;
+
+        if (!isTeacherMode) {
+            setBtnLoading(true);
+            const dataObj = { n: name, a: studentAnswers, t: timeStr };
+            
+            try {
+                let resp = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: "data=" + encodeURIComponent(JSON.stringify({
+                        action: 'save',
+                        siteId: SITE_ID,
+                        data: dataObj
+                    }))
+                });
+                
+                let result = await resp.json();
+                if(result.success) {
+                    const finalLink = window.location.href.split('?')[0] + "?id=" + result.shortId;
+                    document.getElementById('share-section').classList.remove('hidden');
+                    document.getElementById('share-link').value = finalLink;
+                    document.getElementById('submit-btn').style.display = 'none';
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                    showToast("Lưu bài thành công trên hệ thống!");
+                } else {
+                    showToast("Lỗi từ server: " + result.message, "error");
+                    setBtnLoading(false);
+                }
+            } catch(e) {
+                console.error(e);
+                showToast("Lỗi mạng khi lưu bài. Vui lòng thử lại.", "error");
+                setBtnLoading(false);
+            }
+        } else {
+            document.getElementById('submit-btn').style.display = 'none';
+        }
+    }
+    
+    window.onload = async function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const shortId = urlParams.get('id');
+        
+        if (shortId) {
+            try {
+                showToast("Đang tải dữ liệu bài làm...");
+                document.getElementById('studentName').value = "Đang tải...";
+                
+                let resp = await fetch(APPS_SCRIPT_URL + `?action=load&siteId=${SITE_ID}&shortId=${shortId}`);
+                let result = await resp.json();
+                
+                if (result.success) {
+                    const studentData = result.data;
+                    document.getElementById('studentName').value = studentData.n;
+                    
+                    for(let i=0; i<studentData.a.length; i++) {
+                        let answer = studentData.a[i];
+                        if (answer) {
+                            let qId = `#q${i+1}`;
+                            let radio = document.querySelector(`${qId} input[value="${answer}"]`);
+                            if (radio) radio.checked = true;
+                        }
+                    }
+                    
+                    document.getElementById('teacher-banner').classList.remove('hidden');
+                    document.getElementById('teacher-banner').innerText = "ĐANG XEM BÀI LÀM CỦA HỌC SINH: " + studentData.n;
+                    
+                    let timeDisplay = studentData.t ? `${studentData.t} (Tổng thời gian)` : "Đã nộp";
+                    document.getElementById('timer').innerText = timeDisplay;
+                    
+                    grade(true); 
+                    showToast("Đã tải dữ liệu thành công!");
+                } else {
+                    showToast("Lỗi tải bài: " + result.message, "error");
+                    document.getElementById('studentName').value = "";
+                }
+            } catch (error) {
+                console.error(error);
+                showToast("Đường link bài làm không hợp lệ hoặc lỗi mạng!", "error");
+                document.getElementById('studentName').value = "";
+            }
+        }
+    };
+
+    function locate(id) {
+        const el = document.getElementById('loc-' + id);
+        if(el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.classList.add('hl-locate');
+            setTimeout(() => el.classList.remove('hl-locate'), 3500);
+        }
+    }
+    function explain(id) {
+        const box = document.getElementById('exp-' + id);
+        box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+        let qEl = document.getElementById('q'+id);
+        if(qEl) box.innerText = qEl.getAttribute('data-expl');
+    }
+</script>
+</body>
+</html>
